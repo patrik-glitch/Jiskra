@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jiskra</title>
+<meta name="claude:search" content="Osobní mobilní aplikace se shrnutími knih po klíčových myšlenkách: tmavá domovská obrazovka s obálkami knih a kartou Pokračovat, objevování podle témat, detail knihy v barvách obálky se seznamem hlavních myšlenek a čtečka po stránkách. AI vytvoří shrnutí libovolné knihy nebo tématu. Podobný žánr jako aplikace s krátkými shrnutími knih a denní sérií.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&family=Anton&display=swap" rel="stylesheet" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1f1f1f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jiskra">
+<style>
+:root{color-scheme:dark;--bg:#1f1f1f;--s1:#2b2b2b;--s2:#363636;--ink:#fff;--mut:#a8a8a8;--red:#ff4b2b;--green:#1fb877}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#111;color:var(--ink);font:16px/1.45 Lexend,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.app{max-width:460px;height:100%;margin:0 auto;position:relative;background:var(--bg);overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:calc(env(safe-area-inset-top) + 14px) 0 130px}
+.view::-webkit-scrollbar{display:none}
+h2{font-size:22px;font-weight:700;margin:34px 20px 14px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-size:15px;font-weight:600}
+h1{font-size:28px;font-weight:800;margin:8px 20px 4px}
+/* top bar */
+.bar{display:flex;justify-content:space-between;align-items:center;padding:0 20px}
+.logo{width:50px;height:50px;border-radius:50%;background:var(--s1);display:grid;place-items:center}
+.logo svg{width:28px;height:28px}
+.pill{display:flex;align-items:center;gap:22px;background:var(--s1);border-radius:99px;height:52px;padding:0 20px;font-weight:700;font-size:18px}
+.pill span{display:flex;align-items:center;gap:8px}
+.pill svg{width:24px;height:24px}
+.dot{position:relative}.dot i{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:var(--red);font:700 10px/16px Lexend;text-align:center;font-style:normal}
+/* continue */
+.cont{display:flex;gap:16px;margin:0 20px;background:var(--s1);border-radius:26px;padding:22px;text-align:left;width:calc(100% - 40px);box-shadow:0 4px 0 #0004}
+.cont .cv{width:86px;flex:none}
+.cont b{display:block;font-size:18px;line-height:1.2}.cont small{font-size:14px;color:#ddd}
+.prog{margin:12px 0 10px;height:20px;border-radius:99px;background:#1a1a1a;border:1px solid #444;position:relative;overflow:hidden}
+.prog i{position:absolute;inset:0 auto 0 0;background:var(--green);border-radius:99px}
+.prog em{position:relative;display:block;text-align:center;font:600 12px/18px Lexend;color:#7ff0bd;font-style:normal}
+.cont p{margin:0;font-size:13px;color:#ddd}
+/* covers */
+.cv{aspect-ratio:2/3;border-radius:4px 8px 8px 4px;position:relative;overflow:hidden;box-shadow:inset 4px 0 0 #0003,0 6px 14px #0006;display:flex;flex-direction:column;justify-content:space-between;padding:10% 8%;text-align:center}
+.cv svg.art{position:absolute;inset:0;width:100%;height:100%}
+.cv .ct{position:relative;font-family:Anton,Impact,sans-serif;line-height:.95;text-transform:uppercase;letter-spacing:.01em;text-shadow:0 2px 0 #0003}
+.cv .ca{position:relative;font:700 8px/1 Lexend;letter-spacing:.2em;text-transform:uppercase}
+.row{display:flex;gap:16px;overflow-x:auto;padding:0 20px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.bk{flex:0 0 150px;scroll-snap-align:start;text-align:left}
+.bk b{display:block;font-size:16px;font-weight:600;line-height:1.25;margin-top:12px}.bk small{color:var(--mut);font-size:15px}
+/* chips */
+.chips{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;gap:12px;overflow-x:auto;padding:0 20px;justify-content:start;scrollbar-width:none}
+.chip{min-width:max-content;display:flex;align-items:center;gap:8px;border:2px solid var(--s1);border-radius:99px;height:52px;padding:0 18px 0 14px;font-weight:600;font-size:16px;white-space:nowrap}
+.chip.on{background:#fff;color:#111}
+.ico{width:26px;height:26px;flex:none}
+/* explore */
+.srch{display:flex;gap:12px;margin:0 20px}
+.srch label{flex:1;display:flex;align-items:center;gap:12px;background:var(--s1);border-radius:99px;height:56px;padding:0 20px}
+.srch input{flex:1;background:none;border:0;color:#fff;font:17px Lexend;outline:0}
+.srch svg{width:26px;height:26px;flex:none}
+.sq{width:56px;height:56px;border-radius:50%;background:var(--s1);display:grid;place-items:center}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 20px}
+.tile{display:flex;align-items:flex-start;background:var(--s1);border-radius:26px;height:118px;padding:18px;text-align:left;font-weight:700;font-size:17px;line-height:1.3;position:relative;overflow:hidden;box-shadow:0 4px 0 #0004}
+.tile .ico{position:absolute;right:10px;bottom:8px;width:62px;height:62px}
+.promo{margin:34px 0 0;background:linear-gradient(110deg,#7fb53a,#4f9a2a);color:#122;padding:28px 20px;position:relative;overflow:hidden}
+.promo b{font-size:24px;display:block}.promo p{margin:6px 0 18px;font-size:16px;max-width:60%}
+.promo button{background:#222;color:#fff;border-radius:99px;height:50px;padding:0 22px;font-weight:600;display:flex;align-items:center;gap:8px}
+.promo .ph{position:absolute;right:-30px;top:20px;width:150px;transform:rotate(14deg)}
+/* nav */
+nav{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;z-index:5}
+.nv{flex:1;display:flex;background:#2b2b2bf2;backdrop-filter:blur(10px);border-radius:99px;padding:5px;box-shadow:0 6px 20px #0008}
+.nv button{flex:1;border-radius:99px;padding:8px 0;font-size:12px;font-weight:600;color:#cfcfcf;min-height:58px}
+.nv button.on{background:#1c1c1c;color:#fff}
+.nv svg,.ai svg{display:block;margin:0 auto 3px;width:26px;height:26px}
+.ai{width:70px;flex:none;border-radius:50%;background:#2b2b2bf2;box-shadow:0 6px 20px #0008;font-size:12px;font-weight:600;color:#cfcfcf}
+/* book detail */
+.bd{--bb:#241309;--bc:#3a2014;--ba:#b07a22;--bt:#f3d48a;background:var(--bb)}
+.bd .hd{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;padding:0 20px;pointer-events:none}
+.circ{width:52px;height:52px;border-radius:50%;background:var(--bc);display:grid;place-items:center;pointer-events:auto;box-shadow:0 3px 10px #0006}
+.circ svg{width:24px;height:24px}
+.glow{position:absolute;left:0;right:0;top:0;height:300px;background:radial-gradient(60% 70% at 50% 0,var(--ba),transparent);opacity:.35;pointer-events:none}
+.bd .cvw{width:150px;margin:-20px auto 0;position:relative}
+.bd h1{text-align:center;margin:24px 20px 8px;font-size:30px;line-height:1.15}
+.by{text-align:center;color:var(--bt);font-size:17px;margin:0 20px}
+.by b{font-weight:700}
+.tp{display:table;margin:16px auto 0;background:var(--ba);border-radius:10px;padding:5px 16px;font-weight:700;font-size:15px;letter-spacing:.04em}
+.st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:34px 20px 0}
+.st div{background:var(--bc);border-radius:26px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center}
+.st small{display:block;color:var(--bt);font-size:15px}.st b{font-size:24px;font-weight:800}
+.st svg{width:44px;height:44px;flex:none}.st div{padding:16px 14px!important}.st small{font-size:13px!important;white-space:nowrap}
+.box{background:var(--bc);border-radius:26px;margin:0 20px;padding:18px 20px;font-size:17px;line-height:1.5}
+.box button{color:var(--bt);font-weight:600}
+.ideas{display:flex;flex-direction:column;gap:16px;margin:0 20px}
+.idea{display:flex;align-items:center;gap:18px;background:var(--bc);border-radius:30px;padding:20px 22px;text-align:left;box-shadow:0 5px 0 #0005;border:3px solid transparent}
+.idea.cur{border-color:var(--ba);box-shadow:0 5px 0 var(--ba)}
+.idea .th{width:56px;height:56px;border-radius:50%;flex:none;border:4px solid #1a0d07;overflow:hidden}
+.idea b{display:block;font-size:18px;font-weight:600;line-height:1.25}.idea small{color:var(--bt);font-size:16px;font-weight:600}
+.idea .end{margin-left:auto;flex:none;width:28px;height:28px}
+.dock{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));margin:30px 20px 0;background:var(--bc);border-radius:30px;padding:20px;box-shadow:0 -10px 30px var(--bb)}
+.dock small{color:var(--bt);font-weight:700}.dock div{font-weight:600;font-size:18px;margin-bottom:14px}
+.big{width:100%;height:62px;border-radius:99px;background:var(--ba);font-weight:800;font-size:20px;box-shadow:0 5px 0 #0006;display:flex;align-items:center;justify-content:center;gap:10px}
+/* reader */
+.rd{background:var(--bb);display:flex;flex-direction:column;padding-bottom:0;overflow:hidden}
+.segs{display:flex;gap:5px;margin:0 20px 14px}.segs i{flex:1;height:4px;border-radius:2px;background:#ffffff30}.segs i.on{background:var(--bt)}
+.rd .hd{display:flex;align-items:center;gap:12px;padding:0 20px}
+.rd .hd div{flex:1;text-align:center;font-size:14px;color:var(--bt);font-weight:600}
+.pg{flex:1;margin:18px 20px 0;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;scrollbar-width:none}
+.pg h3{font-size:28px;line-height:1.2;margin:0 0 18px}
+.pg p{font-size:19px;line-height:1.6;margin:0}
+.pg .ex{margin-top:20px;background:var(--bc);border-radius:20px;padding:16px;font-size:16px}
+.pg .ex small{display:block;color:var(--bt);font-weight:700;margin-bottom:4px}
+.tap{position:absolute;top:120px;bottom:120px;width:35%;z-index:1}
+.tap.l{left:0}.tap.r{right:0}
+.acts{display:flex;gap:10px;padding:14px 20px calc(18px + env(safe-area-inset-bottom));position:relative;z-index:2}
+.acts button{height:54px;border-radius:99px;background:var(--bc);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;padding:0 18px}
+.acts button.on{background:var(--bt);color:#1a0d07}
+.acts .grow{flex:1;background:var(--ba);font-weight:800}
+.acts svg{width:22px;height:22px}
+/* splash */
+.spl{position:absolute;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 40px) 30px calc(40px + env(safe-area-inset-bottom));text-align:center;user-select:none;-webkit-user-select:none}
+.spl .brand{display:flex;align-items:center;gap:10px;color:var(--red);font-weight:800;font-size:28px}
+.spl .q{margin:auto 0;font-size:25px;font-weight:700;line-height:1.3}
+.spl .q svg{width:70px;height:46px;display:block;margin:0 auto 26px}
+.spl hr{width:50px;border:0;border-top:3px solid #ff8f7a;margin:26px auto 14px}
+.spl .q small{font-size:16px;font-weight:600}
+.hold{width:72px;height:72px;border-radius:50%;background:#ff8f7a;transition:transform 1s;}
+.hold.dn{transform:scale(1.6)}
+.spl p{font-weight:600;margin:20px 0 0}
+@media(display-mode:standalone){html,body{height:100vh}}
+.setb{display:flex;flex-direction:column;gap:12px;margin:0 20px}.setb .btn{margin:0;background:var(--s1)}
+/* misc */
+.list{display:flex;flex-direction:column;gap:12px;margin:0 20px}
+.li{display:flex;align-items:center;gap:14px;background:var(--s1);border-radius:22px;padding:12px;text-align:left}
+.li .cv{width:52px;flex:none;padding:6%}
+.li b{display:block;font-weight:600}.li small{color:var(--mut);font-size:14px}
+.seg{display:flex;gap:8px;margin:14px 20px 0}
+.seg button{height:44px;padding:0 18px;border-radius:99px;background:var(--s1);font-weight:600}
+.seg button.on{background:#fff;color:#111}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 20px}
+.stats div{background:var(--s1);border-radius:22px;padding:16px 6px;text-align:center}
+.stats b{display:block;font-size:26px;font-weight:800}.stats small{color:var(--mut);font-size:13px}
+.wk{display:flex;justify-content:space-between;background:var(--s1);border-radius:22px;padding:16px;margin:12px 20px 0}
+.wk span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--mut);font-weight:600}
+.wk svg{width:30px;height:30px}
+.field{width:100%;height:56px;border-radius:99px;background:var(--s1);border:0;color:#fff;font:17px Lexend;padding:0 22px;outline:0}
+.btn{width:100%;height:58px;border-radius:99px;background:var(--red);font-weight:800;font-size:18px;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 5px 0 #0006}
+.btn:disabled{opacity:.6}
+.note{color:var(--mut);font-size:13px;margin:16px 20px 0}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:#fff;color:#111;padding:12px 18px;border-radius:99px;font-weight:600;font-size:14px;z-index:30;white-space:nowrap}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid #ffffff50;border-top-color:#fff;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.hold{transition:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<div class="view" id="v"></div>
+<nav id="nav"></nav>
+</div>
+<script>
+{
+const P={home:'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z',srch:'M10.5 3.5a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM15.5 15.5l5 5',lib:'M5 4v16M9 4v16M13 4v16M16 4.5l4 15.5',me:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5',back:'M15 5l-7 7 7 7',more:'M5 12h.01M12 12h.01M19 12h.01',bell:'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4',scan:'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 7h8v10H8zM10 12l1.5 1.5L14 11',chev:'M9 5l7 7-7 7',lock:'M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9.5h-13z',check:'M5 12.5l4.5 4.5L19 7.5',save:'M6 3.5h12v17l-6-4-6 4z',copy:'M9 9h11v11H9zM5 15V4h11',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'};
+const ic=(n,c='currentColor',w=2.2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${n==='more'?3.4:w}" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`;
+const flame=(c='#ff4b2b',f)=>`<svg viewBox="0 0 24 24"><path fill="${c}" d="M12 2c1 3 5 5.5 5 11a5 5 0 0 1-10 0c0-2.4 1.2-4 2.3-5 .1 1.6.8 2.6 1.9 3C10.6 8 11 4.6 12 2z"/>${f?'':'<circle cx="10.2" cy="14.5" r="1" fill="#2b2b2b"/><circle cx="13.8" cy="14.5" r="1" fill="#2b2b2b"/>'}</svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* topic icons: small flat illustrations */
+const TI={
+'Psychologie':'<svg class="ico" viewBox="0 0 64 64"><path d="M32 8c-12 0-20 8-20 19 0 7 4 11 6 14v13h18v-6h6a4 4 0 0 0 4-4v-6h5l-5-10c0-12-6-20-14-20z" fill="#e88aa6"/><path d="M26 20c4-4 10-4 13 1M24 30c5 2 9 0 12-3" stroke="#a84668" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+'Produktivita':'<svg class="ico" viewBox="0 0 64 64"><circle cx="32" cy="34" r="22" fill="#f4c542"/><circle cx="32" cy="34" r="16" fill="#fff4cf"/><path d="M32 22v12l8 5" stroke="#8a5a00" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="27" y="6" width="10" height="6" rx="2" fill="#c98f00"/></svg>',
+'Peníze':'<svg class="ico" viewBox="0 0 64 64"><ellipse cx="32" cy="46" rx="20" ry="7" fill="#c98f00"/><ellipse cx="32" cy="40" rx="20" ry="7" fill="#f4c542"/><ellipse cx="32" cy="30" rx="20" ry="7" fill="#c98f00"/><ellipse cx="32" cy="24" rx="20" ry="7" fill="#ffd95e"/><path d="M30 20h5M28 24h8M30 28h5" stroke="#8a5a00" stroke-width="2.5"/></svg>',
+'Meditace':'<svg class="ico" viewBox="0 0 64 64"><ellipse cx="32" cy="50" rx="26" ry="8" fill="#5bb04a"/><path d="M32 14c6 8 6 20 0 30-6-10-6-22 0-30z" fill="#e8607d"/><path d="M14 26c10 0 16 8 18 18-10 0-18-6-18-18zM50 26c-10 0-16 8-18 18 10 0 18-6 18-18z" fill="#d94468"/><circle cx="32" cy="40" r="5" fill="#ffd95e"/></svg>',
+'Zdraví':'<svg class="ico" viewBox="0 0 64 64"><path d="M32 54S8 40 8 24a12 12 0 0 1 24-4 12 12 0 0 1 24 4c0 16-24 30-24 30z" fill="#4ec29a"/><path d="M14 32h10l4-8 6 16 4-8h12" stroke="#fff" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+'Věda':'<svg class="ico" viewBox="0 0 64 64"><ellipse cx="32" cy="32" rx="26" ry="10" stroke="#4aa8ff" stroke-width="4" fill="none"/><ellipse cx="32" cy="32" rx="26" ry="10" stroke="#7b6cff" stroke-width="4" fill="none" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="26" ry="10" stroke="#38d1c4" stroke-width="4" fill="none" transform="rotate(-60 32 32)"/><circle cx="32" cy="32" r="6" fill="#ffd95e"/></svg>',
+'Filozofie':'<svg class="ico" viewBox="0 0 64 64"><path d="M10 54h44v-6H10z" fill="#c9b79a"/><path d="M14 48V20h8v28zM28 48V20h8v28zM42 48V20h8v28z" fill="#ece1cc"/><path d="M8 20 32 8l24 12z" fill="#c9b79a"/></svg>',
+'Motivace':'<svg class="ico" viewBox="0 0 64 64"><path d="M32 4c4 10 16 16 16 32a16 16 0 0 1-32 0c0-8 4-13 8-16 0 6 3 9 6 10-2-12 0-20 2-26z" fill="#ff7a2b"/><path d="M32 30c3 5 8 7 8 14a8 8 0 0 1-16 0c0-5 4-8 8-14z" fill="#ffd95e"/></svg>',
+'Komunikace':'<svg class="ico" viewBox="0 0 64 64"><path d="M6 12h34a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H20l-10 8v-8H6a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z" fill="#f4a742"/><path d="M48 24h10a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4h-2v8l-10-8H30a4 4 0 0 1-4-4v-2" fill="#7b6cff"/></svg>'};
+const TOPICS=Object.keys(TI);
+/* cover themes: bg, ink, accent, motif */
+const TH={
+earth:['#2a2018','#f3e6c8','#d8962a','mount'],sea:['#bfe3f2','#11283a','#f6c64a','sea'],sun:['#f2c13a','#1c1a14','#c0392b','sun'],
+night:['#14213d','#e9c46a','#f4a261','moon'],forest:['#1f3b2c','#e8f1d8','#9fd36b','trees'],rose:['#c8344f','#fff1e6','#ffd166','burst'],
+plum:['#3d1f4d','#f6e3ff','#ff9de2','rings'],paper:['#efe6d2','#1b1b1b','#c0392b','grid']};
+const DETAIL={earth:['#241309','#3a2014','#b07a22','#f3d48a'],sea:['#0e2533','#183a4f','#2a8cc4','#9fdcff'],sun:['#2a2008','#40310f','#c99a12','#ffe07a'],night:['#0d1424','#1a2640','#4a6bd8','#b9c8ff'],forest:['#0f2117','#1b3526','#3f9a5a','#b6f0c2'],rose:['#2a0d14','#431822','#c8344f','#ffb3c0'],plum:['#1d0f26','#30193d','#9b4fc4','#f0c4ff'],paper:['#221d16','#352d22','#a67c3d','#f2dfb8']};
+const art=(m,a,ink)=>{const s={
+mount:`<path d="M0 100 30 40 45 60 60 30 100 100z" fill="#00000055"/><path d="M0 100 22 62 40 78 60 48 80 70 100 58V100z" fill="#00000077"/><circle cx="58" cy="82" r="2.5" fill="${a}"/>`,
+sea:`<path d="M30 0 50 70 70 0z" fill="#fff6c8aa"/><rect y="62" width="100" height="40" fill="#2b6f9e"/><path d="M0 70h100M10 78h80M20 86h60M30 94h40" stroke="#bfe3f2" stroke-width="1.5"/>`,
+sun:`<circle cx="50" cy="66" r="22" fill="${a}"/><g stroke="${a}" stroke-width="3">${[...Array(10)].map((_,i)=>`<line x1="50" y1="66" x2="${50+40*Math.cos(i*.63)}" y2="${66-40*Math.sin(i*.63)}"/>`).join('')}</g><circle cx="50" cy="66" r="14" fill="#f2c13a"/>`,
+moon:`<circle cx="70" cy="40" r="14" fill="${a}"/><circle cx="65" cy="36" r="13" fill="#14213d"/><path d="M0 100 25 70 45 85 70 62 100 90V100z" fill="#0a1328"/>${[12,30,85,20,50].map((x,i)=>`<circle cx="${x}" cy="${10+i*9}" r="1" fill="${ink}"/>`).join('')}`,
+trees:`${[10,28,46,64,82].map((x,i)=>`<path d="M${x} ${100} l9 -${40+i%2*14} l9 ${40+i%2*14}z" fill="${i%2?a:'#2f5a40'}"/>`).join('')}`,
+burst:`<circle cx="50" cy="60" r="34" fill="${a}33"/><circle cx="50" cy="60" r="20" fill="${a}88"/><circle cx="50" cy="60" r="8" fill="${a}"/>`,
+rings:`${[10,18,26,34].map(r=>`<circle cx="50" cy="62" r="${r}" fill="none" stroke="${a}" stroke-opacity="${.9-r/50}" stroke-width="2"/>`).join('')}`,
+grid:`<path d="M0 30h100M0 50h100M0 70h100M30 0v100M70 0v100" stroke="#00000022"/><circle cx="50" cy="60" r="16" fill="${a}"/>`}[m];
+return `<svg class="art" viewBox="0 0 100 100" preserveAspectRatio="none">${s}</svg>`};
+const cover=(b,cls='')=>{const [bg,ink,a,m]=TH[b.th]||TH.earth;const L=b.title.length;return `<div class="cv ${cls}" style="background:${bg};color:${ink}">${art(m,a,ink)}<div class="ct" style="font-size:${L>22?13:L>14?17:22}px">${esc(b.title)}</div><div class="ca" style="color:${a}">${esc(b.author)}</div></div>`};
+const thumb=(b,i)=>{const [bg,,a]=TH[b.th]||TH.earth;return `<span class="th" style="background:radial-gradient(circle at ${30+i*17%50}% ${40+i*23%40}%,${a},${bg} 70%)"></span>`};
+/* sample library (own paraphrases) */
+const B=[
+{id:'ego',title:'Ego je nepřítel',author:'Ryan Holiday',topic:'Psychologie',th:'earth',desc:'Ryan Holiday ukazuje, že ego, tedy přehnaná víra ve vlastní důležitost, nám stojí v cestě, když po něčem toužíme, když uspějeme i když selžeme. Kniha nabízí stoický lék: pokoru, práci a sebereflexi.',ideas:[
+['Zasloužené sebevědomí',['Skutečné sebevědomí nevzniká z řečí o sobě, ale z odvedené práce. Ego chce uznání dopředu, pokora si ho odpracuje.','Než začneš mluvit o velkých plánech, udělej první malý krok. Výsledky mluví hlasitěji než sliby.']],
+['Uvolni cestu ostatním',['Pomáhat druhým uspět je nejrychlejší způsob, jak se sám učit. Kdo dělá práci pro ostatní, vidí víc a roste rychleji.','Najdi někoho, komu můžeš usnadnit práci. Ego se bouří, ale vztahy a dovednosti, které tím získáš, zůstanou.']],
+['Mýtus velkého plánu',['Úspěšní lidé zřídka měli plán na deset let dopředu. Měli směr, otevřenost a ochotu se přizpůsobit.','Pevný plán často jen krmí ego představou kontroly. Lepší je jasný princip a odvaha měnit taktiku.']],
+['Nemoc jménem já',['Když uspějeme, ego nám namluví, že si zasloužíme víc. Přestaneme se učit a začneme se bránit.','Lék je zůstat studentem. Obklop se lidmi, kteří ti řeknou pravdu, a hledej, co ještě nevíš.']],
+['Živý čas v mrtvém čase',['Období čekání a neúspěchu můžeš promarnit, nebo využít. Mrtvý čas je jen ten, ve kterém se nic neučíš.','Když nemůžeš změnit situaci, změň to, co s ní děláš: čti, trénuj, připravuj se.']],
+['Úsilí bez potlesku',['Většina dobré práce zůstane bez uznání. Kdo potřebuje potlesk, přestane, když nepřijde.','Dělej věci proto, že jsou správné a dobré, ne kvůli odměně. Pak tě nezastaví ani ticho.']]]},
+{id:'now',title:'Síla přítomného okamžiku',author:'Eckhart Tolle',topic:'Meditace',th:'sea',desc:'Průvodce tím, jak přestat žít v minulosti a budoucnosti a najít klid v tom, co se děje právě teď.',ideas:[
+['Nejsi své myšlenky',['Hlas v hlavě, který neustále komentuje, nejsi ty. Jsi ten, kdo ho slyší.','Jakmile si myšlenky začneš všímat, přestává tě ovládat.']],
+['Jen teď je skutečné',['Minulost je vzpomínka, budoucnost představa. Žít se dá jen v přítomnosti.','Většina úzkosti pramení z toho, že mysl utíká dopředu.']],
+['Bolestné tělo',['Staré emoční rány se v nás hromadí a čas od času převezmou kontrolu.','Když je pozoruješ bez odsuzování, ztrácí sílu.']]]},
+{id:'think',title:'Umění jasně myslet',author:'Rolf Dobelli',topic:'Psychologie',th:'sun',desc:'Krátké kapitoly o myšlenkových chybách, které děláme všichni, a jak se jim vyhnout.',ideas:[
+['Zkreslení přeživších',['Vidíme jen úspěšné, neúspěšné neslyšíme. Proto přeceňujeme šance.','Než někoho napodobíš, zeptej se, kolik lidí to samé zkusilo a neuspělo.']],
+['Utopené náklady',['Pokračujeme ve špatném projektu jen proto, že jsme do něj už hodně vložili.','Rozhoduj podle budoucnosti, ne podle toho, co už je ztracené.']],
+['Sociální důkaz',['Když nevíme, co dělat, děláme to, co ostatní. Často to vede k chybám.','Dav není důkaz pravdy.']]]},
+{id:'conv',title:'Konverzace',author:'Vanessa Van Edwards',topic:'Komunikace',th:'rose',desc:'Jak navázat kontakt s kýmkoli a proměnit běžný rozhovor v opravdové spojení.',ideas:[
+['Začni zvědavostí',['Lidé si pamatují, jak se s tebou cítili. Upřímný zájem je silnější než chytré věty.','Ptej se na to, co druhého nadchne, ne jen na to, čím se živí.']],
+['Síla jména',['Jméno je pro člověka nejpříjemnější zvuk. Použij ho a cítí se viděný.','Zopakuj ho hned po představení, lépe si ho zapamatuješ.']]]},
+{id:'habit',title:'Atomové návyky',author:'James Clear',topic:'Produktivita',th:'paper',desc:'Malé změny, pozoruhodné výsledky. Jak budovat dobré návyky a zbavit se špatných.',ideas:[
+['1 % každý den',['Drobné zlepšení se sčítá. Za rok to není 365 %, ale zhruba 37× lepší výsledek.','Neřeš velké skoky, řeš každodenní směr.']],
+['Systémy, ne cíle',['Vítězové i poražení mají stejné cíle. Rozdíl dělá systém.','Zaměř se na to, co děláš každý den.']],
+['Identita na prvním místě',['Neříkej „chci běhat“, ale „jsem běžec“.','Každý čin je hlas pro to, kým se stáváš.']]]},
+{id:'money',title:'Psychologie peněz',author:'Morgan Housel',topic:'Peníze',th:'forest',desc:'Proč finanční úspěch víc souvisí s chováním než s inteligencí.',ideas:[
+['Dost je dost',['Nejtěžší je přestat posouvat cíl. Kdo neví, kdy má dost, riskuje to, co má.','Definuj si, co pro tebe znamená „dost“.']],
+['Čas v trhu',['Bohatství vzniká z trpělivosti, ne z geniálních tahů.','Většina výnosu přichází z let, kdy jsi nic neprodal.']]]},
+{id:'sleep',title:'Proč spíme',author:'Matthew Walker',topic:'Zdraví',th:'night',desc:'Co se děje s tělem a mozkem ve spánku a proč je to nejlepší investice do zdraví.',ideas:[
+['Mozek se v noci myje',['Při hlubokém spánku mozkem proudí mok a odplavuje odpad.','Nedostatek spánku tak doslova zanáší hlavu.']],
+['Paměť ve spánku',['Co se přes den naučíš, se v noci ukládá.','Učení bez spánku je jako psaní bez uložení.']]]},
+{id:'stoic',title:'Dopisy příteli',author:'Seneca',topic:'Filozofie',th:'plum',desc:'Stoická moudrost o čase, strachu a dobrém životě v podobě dopisů.',ideas:[
+['Čas je jediné vlastnictví',['Peníze hlídáme, čas rozdáváme komukoli.','Přitom je to jediné, co nám opravdu patří.']],
+['Trpíme víc v představách',['Většina strachů se nikdy nestane.','Utrpení si často vyrábíme dopředu.']]]}];
+let D={ai:[],prog:{},saved:{},likes:{},days:{},more:{},last:null,pref:[]};
+try{Object.assign(D,JSON.parse(localStorage.getItem('jiskra3')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('jiskra3',JSON.stringify(D))}catch(e){}};
+const dk=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const books=()=>[...D.ai,...B];const bk=id=>books().find(b=>b.id===id);
+const streak=()=>{let n=0,d=new Date();if(!D.days[dk(d)])d.setDate(d.getDate()-1);while(D.days[dk(d)]){n++;d.setDate(d.getDate()-1)}return n};
+const done=b=>D.prog[b.id]||0;
+let st={tab:'home',book:null,read:null,page:0,topic:null,libtab:'books',q:''},sample=null,busy=false;
+window.claude?.use('sample').then(s=>{sample=s;if(!st.read)draw()});
+const V=document.getElementById('v'),A=document.getElementById('app');
+const toast=t=>{const e=document.createElement('div');e.className='toast';e.textContent=t;A.append(e);setTimeout(()=>e.remove(),1800)};
+const mins=(b,i)=>4+(b.ideas[i][1].join('').length>260?1:0);
+/* instalace */
+let installEvt=null;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+const redrawMe=()=>{if(st.tab==='me'&&!st.book&&!st.read)draw(1)};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;redrawMe()});
+addEventListener('appinstalled',()=>{installEvt=null;redrawMe()});
+if('serviceWorker' in navigator&&isSecureContext&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* záloha */
+async function exportData(){
+const name=`jiskra-zaloha-${new Date().toLocaleDateString('sv')}.json`,file=new File([JSON.stringify({app:'jiskra',version:1,exported:new Date().toISOString(),data:D},null,2)],name,{type:'application/json'});
+if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast('Záloha se stahuje')}
+/* Soubor může být poškozený nebo cizí, proto se přebírají jen hodnoty ve známém tvaru. */
+function cleanData(x){
+const o=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},str=v=>typeof v==='string'&&v.trim()!=='',ID=/^[a-z0-9]{1,40}$/i,KEY=/^[a-z0-9]{1,40}:\d{1,3}$/i;
+const flags=(v,re)=>Object.fromEntries(Object.keys(o(v)).filter(k=>re.test(k)&&v[k]).map(k=>[k,1]));x=o(x);
+return {ai:(Array.isArray(x.ai)?x.ai:[]).filter(b=>b&&ID.test(b.id)&&str(b.title)&&Array.isArray(b.ideas)).map(b=>({id:String(b.id),title:b.title,author:str(b.author)?b.author:'Shrnutí od AI',topic:TOPICS.includes(b.topic)?b.topic:'Motivace',th:Object.hasOwn(TH,b.th)?b.th:'earth',desc:str(b.desc)?b.desc:'',ideas:b.ideas.filter(i=>Array.isArray(i)&&str(i[0])&&Array.isArray(i[1])).map(i=>[i[0],i[1].filter(str)]).filter(i=>i[1].length)})).filter(b=>b.ideas.length),
+prog:Object.fromEntries(Object.entries(o(x.prog)).filter(([k,v])=>ID.test(k)&&Number.isInteger(v)&&v>0)),
+saved:flags(x.saved,ID),likes:flags(x.likes,KEY),days:flags(x.days,/^\d{4}-\d{1,2}-\d{1,2}$/),
+more:Object.fromEntries(Object.entries(o(x.more)).filter(([k,v])=>KEY.test(k)&&str(v))),
+last:ID.test(x.last)?x.last:null,pref:(Array.isArray(x.pref)?x.pref:[]).filter(t=>TOPICS.includes(t))}}
+function mergeData(n){
+const have=new Set(books().map(b=>b.id));for(const b of n.ai)if(!have.has(b.id)){have.add(b.id);D.ai.push(b)}
+for(const [k,v] of Object.entries(n.prog)){const b=bk(k);if(b)D.prog[k]=Math.min(Math.max(done(b),v),b.ideas.length)}
+for(const k of ['saved','likes','days'])Object.assign(D[k],n[k]);
+D.more={...n.more,...D.more};D.pref=[...new Set([...D.pref,...n.pref])];if(!D.last&&bk(n.last))D.last=n.last}
+function importData(){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.hidden=true;document.body.append(f);
+f.addEventListener('cancel',()=>f.remove());
+f.addEventListener('change',async()=>{const file=f.files[0];f.remove();if(!file)return;
+try{const j=JSON.parse(await file.text());if(j?.app!=='jiskra'||!j.data)throw 0;mergeData(cleanData(j.data));
+try{localStorage.setItem('jiskra3',JSON.stringify(D));toast('Záloha obnovena')}catch(e){toast('Zálohu nejde uložit, chybí místo')}draw(1)}catch(e){toast('Tohle není záloha Jiskry')}});f.click()}
+/* views */
+function home(){const lb=D.last&&bk(D.last);const pref=books().filter(b=>!D.pref.length||D.pref.includes(b.topic));
+return `<div class="bar"><button class="logo" data-splash aria-label="Citát dne">${flame()}</button><div class="pill"><span>${flame('#9a9a9a',1)} ${streak()}</span><span class="dot">${ic('bell')}<i>1</i></span>${sample?`<button data-tab="ai" aria-label="Vytvořit s AI">${ic('scan')}</button>`:''}</div></div>
+${lb?`<h2 style="margin-top:22px">Pokračovat</h2><button class="cont" data-book="${lb.id}">${cover(lb)}<div><b>${esc(lb.title)}</b><small>${esc(lb.author)}</small>
+<div class="prog"><i style="width:${Math.round(done(lb)/lb.ideas.length*100)}%"></i><em>${Math.round(done(lb)/lb.ideas.length*100)} %</em></div>
+<p>${done(lb)<lb.ideas.length?`<b style="display:inline;font-size:13px">Další:</b> ${esc(lb.ideas[done(lb)][0])}`:'Dočteno'}</p></div></button>`:''}
+<h2${lb?'':' style="margin-top:22px"'}>Podle tvých preferencí</h2><div class="row">${pref.map(card).join('')}</div>
+<h2>Objevuj podle témat</h2><div class="chips">${TOPICS.map(t=>`<button class="chip" data-topic="${t}">${TI[t]} ${t} ${ic('chev').replace('<svg','<svg width="16" height="16"')}</button>`).join('')}</div>
+<h2>Nejoblíbenější tento týden</h2><div class="row">${[...books()].reverse().map(card).join('')}</div>
+${D.ai.length?`<h2>Vytvořeno s AI</h2><div class="row">${D.ai.map(card).join('')}</div>`:''}
+<p class="note">Ukázková shrnutí jsou volně parafrázovaná.</p>`}
+const card=b=>`<button class="bk" data-book="${b.id}">${cover(b)}<b>${esc(b.title)}</b><small>${esc(b.author)}</small></button>`;
+function explore(){const list=books().filter(b=>(!st.topic||b.topic===st.topic)&&(!st.q||(b.title+b.author+b.topic+b.ideas.map(i=>i[0]).join()).toLowerCase().includes(st.q)));
+return `<div class="srch"><label>${ic('srch')}<input id="q" placeholder="Hledat…" value="${esc(st.q)}" aria-label="Hledat"></label>${sample?`<button class="sq" data-tab="ai" aria-label="Vytvořit s AI">${ic('scan')}</button>`:''}</div>
+${st.q||st.topic?`<h2>${st.topic?esc(st.topic):'Výsledky'} <small><button data-clear style="color:#ff8f7a">Zrušit</button></small></h2><div class="list">${list.map(li).join('')||`<p class="note" style="margin:0">Nic jsme nenašli.${sample?' Zkus to vytvořit s AI.':''}</p>`}</div>`:''}
+<h2>Objevuj podle témat <small>Vše</small></h2><div class="tgrid">${TOPICS.map(t=>`<button class="tile" data-topic="${t}">${t}${TI[t]}</button>`).join('')}</div>
+${sample?`<div class="promo"><b>Shrnutí s AI</b><p>Máš v ruce knihu, která tě zajímá? Napiš název a přečti si její hlavní myšlenky.</p><button data-tab="ai">${ic('scan')} Vyzkoušet</button>
+<div class="ph">${cover({title:'Atomové návyky',author:'James Clear',th:'paper'})}</div></div>`:''}
+<h2>Nové a zajímavé</h2><div class="row">${books().slice(0,6).map(card).join('')}</div>`}
+const li=b=>`<button class="li" data-book="${b.id}">${cover(b)}<div><b>${esc(b.title)}</b><small>${esc(b.author)} · ${b.ideas.length} myšlenek · ${done(b)?Math.round(done(b)/b.ideas.length*100)+' %':esc(b.topic)}</small></div></button>`;
+function library(){const started=books().filter(b=>done(b)),sv=books().filter(b=>D.saved[b.id]);const ids=Object.keys(D.likes).map(k=>{const [b,i]=k.split(':');const x=bk(b);return x&&x.ideas[i]?[x,+i]:null}).filter(Boolean);
+return `<h1>Knihovna</h1><div class="seg">${[['books','Knihy'],['ideas','Myšlenky']].map(([k,l])=>`<button data-lt="${k}" class="${st.libtab===k?'on':''}">${l}</button>`).join('')}</div>
+${st.libtab==='books'?`<h2>Rozečtené</h2><div class="list">${started.map(li).join('')||'<p class="note" style="margin:0">Zatím nic. Otevři knihu a začni číst.</p>'}</div>
+<h2>Uložené</h2><div class="list">${sv.map(li).join('')||'<p class="note" style="margin:0">Knihy si ulož přes tři tečky v detailu knihy.</p>'}</div>`
+:`<h2>Uložené myšlenky</h2><div class="list">${ids.map(([b,i])=>`<button class="li" data-open="${b.id}:${i}">${cover(b)}<div><b>${esc(b.ideas[i][0])}</b><small>${esc(b.title)}</small></div></button>`).join('')||'<p class="note" style="margin:0">Při čtení ulož myšlenku tlačítkem se záložkou.</p>'}</div>`}`}
+function profile(){const now=new Date(),dow=(now.getDay()+6)%7,n=Object.values(D.prog).reduce((a,b)=>a+b,0);
+return `<h1>Profil</h1>
+<h2>Tvoje série</h2><div class="stats"><div><b>${streak()}</b><small>dní v řadě</small></div><div><b>${n}</b><small>myšlenek</small></div><div><b>${books().filter(b=>done(b)>=b.ideas.length).length}</b><small>knih dočteno</small></div></div>
+<div class="wk">${['Po','Út','St','Čt','Pá','So','Ne'].map((d,i)=>{const x=new Date(now);x.setDate(now.getDate()-dow+i);return `<span>${flame(D.days[dk(x)]?'#ff4b2b':'#444',1)}${d}</span>`}).join('')}</div>
+<h2>Preference</h2><div class="chips">${TOPICS.map(t=>`<button class="chip ${D.pref.includes(t)?'on':''}" data-pref="${t}">${TI[t]} ${t}</button>`).join('')}</div>
+<h2>Citát dne</h2><div style="margin:0 20px"><button class="btn" style="background:var(--s1)" data-splash>Otevřít citát dne</button></div>
+<h2>Záloha dat</h2><div class="setb"><button class="btn" data-export>Uložit zálohu</button><button class="btn" data-import>Obnovit ze zálohy</button></div>
+<p class="note">Postup, uložené knihy a myšlenky jsou jen v tomto zařízení. Obnovení přidá zálohu k tomu, co už tu máš, a nic nesmaže.</p>
+${standalone()?'':`<h2>Přidat na plochu</h2>${installEvt?'<div class="setb"><button class="btn" data-install>Nainstalovat Jiskru</button></div>':`<p class="note" style="margin-top:0;font-size:15px">${isIOS?'V Safari klepni na Sdílet a vyber Přidat na plochu.':'V nabídce prohlížeče vyber Instalovat aplikaci nebo Přidat na plochu.'}</p>`}`}`}
+function ai(){return `<h1>Shrnutí s AI</h1><p class="note" style="margin-top:4px;font-size:15px">Napiš název knihy nebo téma. AI připraví hlavní myšlenky po stránkách jako v ostatních knihách.</p>
+<form id="f" style="margin:20px 20px 0"><input id="aiq" class="field" placeholder="např. Sapiens, stoicismus, Hluboká práce" aria-label="Kniha nebo téma">
+<button class="btn" ${busy||!sample?'disabled':''}>${busy?'<span class="spin"></span> Připravuji shrnutí…':ic('spark').replace('<svg','<svg width="22" height="22"')+' Vytvořit shrnutí'}</button></form>
+${!sample?'<p class="note">AI funguje, když aplikaci otevřeš v Claude.</p>':''}
+<h2>Tipy</h2><div class="chips">${['Sapiens','7 návyků','Hluboká práce','Stoicismus','Myšlení rychlé a pomalé','Malý princ'].map(t=>`<button class="chip" data-fill="${t}">${t}</button>`).join('')}</div>
+${D.ai.length?`<h2>Tvoje AI knihy</h2><div class="list">${D.ai.map(li).join('')}</div>`:''}`}
+function detail(b){const c=DETAIL[b.th]||DETAIL.earth,cur=Math.min(done(b),b.ideas.length-1);
+return `<div class="bd" style="--bb:${c[0]};--bc:${c[1]};--ba:${c[2]};--bt:${c[3]};min-height:100%;margin-top:calc(-14px - env(safe-area-inset-top));padding-top:calc(env(safe-area-inset-top) + 14px);position:relative"><div class="glow"></div>
+<div class="hd"><button class="circ" data-close aria-label="Zpět">${ic('back')}</button><button class="circ" data-savebook="${b.id}" aria-label="Uložit knihu">${D.saved[b.id]?ic('check',c[3]):ic('save')}</button></div>
+<div class="cvw">${cover(b)}</div>
+<h1>${esc(b.ideas[0][0]&&b.tag||b.title)}</h1><p class="by">${b.tag?esc(b.title)+' od ':'od '}<b>${esc(b.author)}</b></p><span class="tp">${esc(b.topic.toUpperCase())}</span>
+<div class="st"><div><span><small>Myšlenky</small><b>${b.ideas.length}</b></span><svg viewBox="0 0 64 64"><rect x="8" y="12" width="30" height="42" rx="5" fill="#a77410" transform="rotate(-14 23 33)"/><rect x="14" y="10" width="30" height="42" rx="5" fill="#d29a1c" transform="rotate(-6 29 31)"/><rect x="22" y="9" width="30" height="42" rx="5" fill="#f2bf3c"/></svg></div>
+<div><span><small>Čas / myšlenka</small><b>4–5 min</b></span><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#c98f00"/><circle cx="32" cy="32" r="21" fill="#ffd95e"/><path d="M32 18v14l9 6" stroke="#5a3a00" stroke-width="3" stroke-linecap="round" fill="none"/></svg></div></div>
+<h2 style="margin-top:40px">Popis</h2><div class="box" id="desc">${esc(b.desc.length>130?b.desc.slice(0,130)+'…':b.desc)} ${b.desc.length>130?`<button data-desc>Zobrazit víc ›</button>`:''}</div>
+<h2 style="margin-top:40px">Hlavní myšlenky</h2><div class="ideas">${b.ideas.map((x,i)=>`<button class="idea ${i===cur&&done(b)<b.ideas.length?'cur':''}" data-open="${b.id}:${i}">${thumb(b,i)}<span><b>${esc(x[0])}</b><small>${mins(b,i)} min</small></span><span class="end">${i<done(b)?ic('check',c[3],2.6):i===cur?ic('chev'):ic('lock','#fff',2)}</span></button>`).join('')}</div>
+<div class="dock"><small>#${cur+1}</small><div>${esc(b.ideas[cur][0])}</div><button class="big" data-open="${b.id}:${cur}">${done(b)>=b.ideas.length?'Číst znovu':done(b)?'Pokračovat':'Začít knihu'}</button></div></div>`}
+function reader(){const b=bk(st.read[0]),i=st.read[1],x=b.ideas[i],c=DETAIL[b.th]||DETAIL.earth,pages=x[1],k=b.id+':'+i,last=st.page>=pages.length-1;
+return `<div class="view rd" style="--bb:${c[0]};--bc:${c[1]};--ba:${c[2]};--bt:${c[3]};padding-bottom:0">
+<div class="segs">${pages.map((_,j)=>`<i class="${j<=st.page?'on':''}"></i>`).join('')}</div>
+<div class="hd"><button class="circ" data-closer aria-label="Zavřít">${ic('back')}</button><div>${esc(b.title)} · #${i+1}</div><button class="circ" data-like="${k}" aria-label="Uložit myšlenku">${ic('save',D.likes[k]?c[3]:'#fff')}</button></div>
+<div class="tap l" data-prev></div><div class="tap r" data-next></div>
+<div class="pg">${st.page===0?`<h3>${esc(x[0])}</h3>`:''}<p>${esc(pages[st.page])}</p>${last&&D.more[k]?`<div class="ex"><small>Rozšíření od AI</small>${esc(D.more[k])}</div>`:''}</div>
+<div class="acts"><button data-copy="${k}" aria-label="Kopírovat">${ic('copy')}</button>${last&&sample&&!D.more[k]?`<button data-more="${k}">${ic('spark')} Víc</button>`:''}<button class="grow" data-next>${last?(i<b.ideas.length-1?'Další myšlenka':'Dokončit knihu'):'Pokračovat'}</button></div></div>`}
+function nav(){const N=document.getElementById('nav');if(st.read||st.book){N.style.display='none';return}N.style.display='';
+N.innerHTML=`<div class="nv">${[['home','Domů','home'],['explore','Objevuj','srch'],['lib','Knihovna','lib'],['me','Profil','me']].map(([k,l,p])=>`<button data-tab="${k}" class="${st.tab===k?'on':''}">${ic(p)}${l}</button>`).join('')}</div>
+${sample?`<button class="ai ${st.tab==='ai'?'on':''}" data-tab="ai"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5" fill="#ff5f6d"/><circle cx="15" cy="9" r="5" fill="#ffc43d" opacity=".9"/><circle cx="9" cy="15" r="5" fill="#4ea8ff" opacity=".9"/><circle cx="15" cy="15" r="5" fill="#9b5cff" opacity=".85"/></svg>AI</button>`:''}`}
+function draw(keep){nav();if(st.read){V.outerHTML=reader();rebind();return}
+if(V.className!=='view'){}
+const h=st.book?detail(bk(st.book)):({home,explore,lib:library,me:profile,ai})[st.tab]();
+V.style.paddingBottom=st.book?'0':'';const y=V.scrollTop;V.innerHTML=h;V.scrollTop=keep?y:0;
+const q=document.getElementById('q');if(q){q.oninput=e=>{st.q=e.target.value.trim().toLowerCase();const p=q.selectionStart;draw(1);const n=document.getElementById('q');n.focus();n.setSelectionRange(p,p)}}}
+let Vref;function rebind(){}
+/* reader uses own container */
+const RD=document.createElement('div');
+function openReader(bid,i){st.read=[bid,i];st.page=0;D.last=bid;save();renderReader()}
+function renderReader(){nav();V.style.display='none';RD.innerHTML=reader();if(!RD.parentNode)A.insertBefore(RD,A.firstChild);}
+function closeReader(){st.read=null;RD.remove();V.style.display='';draw(1)}
+draw=(orig=>function(keep){if(st.read){renderReader();return}orig(keep)})(function(keep){nav();const h=st.book?detail(bk(st.book)):({home,explore,lib:library,me:profile,ai})[st.tab]();V.style.paddingBottom=st.book?'0':'';const y=V.scrollTop;V.innerHTML=h;V.scrollTop=keep?y:0;
+const q=document.getElementById('q');if(q){q.oninput=e=>{st.q=e.target.value.trim().toLowerCase();const p=q.selectionStart;draw(1);const n=document.getElementById('q');n.focus();n.setSelectionRange(p,p)}}});
+function next(){const b=bk(st.read[0]),i=st.read[1];if(st.page<b.ideas[i][1].length-1){st.page++;renderReader();return}
+if(done(b)<=i){D.prog[b.id]=i+1}D.days[dk(new Date())]=1;save();navigator.storage?.persist?.();
+if(i<b.ideas.length-1){st.read=[b.id,i+1];st.page=0;renderReader()}else{toast('Kniha dočtena!');st.book=b.id;closeReader()}}
+/* splash */
+const Q=[['Neuspokoj se s příběhy o tom, jak se dařilo jiným. Rozviň svůj vlastní mýtus.','Rúmí'],['Nejde o to mít čas, ale věnovat mu pozornost.','Seneca'],['Jsme tím, co opakovaně děláme.','Will Durant']];
+function splash(){const q=Q[new Date().getDate()%Q.length];const s=document.createElement('div');s.className='spl';
+s.innerHTML=`<div class="brand">${flame().replace('<svg','<svg width="36" height="36"')} Jiskra</div><div class="q"><svg viewBox="0 0 70 46"><path d="M28 6C14 10 6 20 6 32a10 10 0 1 0 12-10c1-6 5-11 12-13zM62 6C48 10 40 20 40 32a10 10 0 1 0 12-10c1-6 5-11 12-13z" fill="#ff8f7a"/></svg>${esc(q[0])}<hr><small>${esc(q[1])}</small></div><button class="hold" aria-label="Podrž pro čtení"></button><p>Ťukni a podrž pro čtení</p>`;
+A.append(s);s.addEventListener('click',e=>{if(!e.target.closest('.hold'))s.remove()});const h=s.querySelector('.hold');let t;const up=()=>{clearTimeout(t);h.classList.remove('dn')};
+h.addEventListener('pointerdown',()=>{h.classList.add('dn');t=setTimeout(()=>s.remove(),900)});h.addEventListener('pointerup',up);h.addEventListener('pointerleave',up);h.addEventListener('click',e=>{if(e.detail===0)s.remove()})}
+/* events */
+A.addEventListener('click',async e=>{const b=e.target.closest('button,[data-next],[data-prev]');if(!b)return;const d=b.dataset;
+if(d.tab){st.tab=d.tab;st.book=null;st.topic=null;st.q='';draw()}
+else if(d.book){st.book=d.book;draw()}
+else if(d.close!==undefined){st.book=null;draw()}
+else if(d.topic){st.tab='explore';st.topic=d.topic;st.q='';draw()}
+else if(d.clear!==undefined){st.topic=null;st.q='';draw()}
+else if(d.open){const [bid,i]=d.open.split(':');if(+i>done(bk(bid))){toast('Nejdřív dočti předchozí myšlenky');return}openReader(bid,+i)}
+else if(d.closer!==undefined){closeReader()}
+else if(d.next!==undefined){next()}
+else if(d.prev!==undefined){if(st.page>0){st.page--;renderReader()}}
+else if(d.like){D.likes[d.like]?delete D.likes[d.like]:D.likes[d.like]=1;save();renderReader();toast(D.likes[d.like]?'Myšlenka uložena':'Odebráno')}
+else if(d.savebook){D.saved[d.savebook]?delete D.saved[d.savebook]:D.saved[d.savebook]=1;save();draw(1);toast(D.saved[d.savebook]?'Uloženo do knihovny':'Odebráno z knihovny')}
+else if(d.desc!==undefined){document.getElementById('desc').textContent=bk(st.book).desc}
+else if(d.lt){st.libtab=d.lt;draw()}
+else if(d.pref){const p=D.pref,i=p.indexOf(d.pref);i<0?p.push(d.pref):p.splice(i,1);save();draw(1)}
+else if(d.splash!==undefined){splash()}
+else if(d.export!==undefined){exportData()}
+else if(d.import!==undefined){importData()}
+else if(d.install!==undefined&&installEvt){const p=installEvt;installEvt=null;p.prompt();await p.userChoice;draw(1)}
+else if(d.fill){document.getElementById('aiq').value=d.fill}
+else if(d.copy){const [bid,i]=d.copy.split(':'),x=bk(bid);try{await navigator.clipboard.writeText(`${x.ideas[i][0]}\n\n${x.ideas[i][1].join('\n\n')}\n\n— ${x.title}, ${x.author}`);toast('Zkopírováno')}catch(_){toast('Kopírování nejde')}}
+else if(d.more&&sample){const [bid,i]=d.more.split(':'),x=bk(bid);b.innerHTML='<span class="spin"></span>';b.disabled=true;
+try{const r=await sample(`Rozveď česky ve 3–4 větách tuto myšlenku z knihy a přidej jeden konkrétní příklad z běžného života. Bez nadpisů, odrážek a úvodních frází.\nKniha: ${x.title} (${x.author})\nMyšlenka: ${x.ideas[i][0]} — ${x.ideas[i][1].join(' ')}`);D.more[d.more]=r.text.trim();save();renderReader()}catch(_){toast('AI teď nejde, zkus to znovu');renderReader()}}});
+A.addEventListener('submit',async e=>{if(e.target.id!=='f')return;e.preventDefault();const q=document.getElementById('aiq').value.trim();if(!q||!sample||busy)return;busy=true;draw(1);
+try{const v=await sample.json(`Připrav česky shrnutí knihy nebo tématu "${q}" ve stylu aplikace s klíčovými myšlenkami. Pokud jde o skutečnou knihu, piš o jejích skutečných myšlenkách vlastními slovy. Vrať jen JSON:
+{"title":"český název knihy nebo tématu","author":"autor, nebo 'Shrnutí od AI'","topic":"jedno z: ${TOPICS.join(', ')}","desc":"popis 2–3 věty","ideas":[{"t":"název myšlenky max 5 slov","pages":["odstavec 2–3 věty","odstavec 2–3 věty","praktické využití 2 věty"]}]}
+Udělej 6 myšlenek.`,{modelTier:'default'});
+const ths=Object.keys(TH);const nb={id:'a'+Date.now(),title:String(v.title||q),author:String(v.author||'Shrnutí od AI'),topic:TOPICS.includes(v.topic)?v.topic:'Motivace',th:ths[D.ai.length%ths.length],desc:String(v.desc||''),ideas:(v.ideas||[]).map(x=>[String(x.t),(x.pages||[]).map(String).filter(Boolean)]).filter(x=>x[1].length)};
+if(nb.ideas.length){D.ai.unshift(nb);save();busy=false;st.book=nb.id;draw();return}toast('AI nevrátila žádné myšlenky')}
+catch(x){toast(x.code==='rate_limited'?'Moc požadavků, chvíli počkej':'Nepodařilo se vytvořit shrnutí')}
+busy=false;draw(1)});
+addEventListener('keydown',e=>{if(!st.read)return;if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft'&&st.page>0){st.page--;renderReader()}if(e.key==='Escape')closeReader()});
+RD.className='';RD.style.cssText='position:absolute;inset:0;z-index:6;display:flex';
+draw();
+if(!sessionStorage.getItem('jsp')){try{sessionStorage.setItem('jsp',1)}catch(e){}splash()}
+}
+</script>
+</body>
+</html>
